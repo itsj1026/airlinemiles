@@ -1,0 +1,570 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>家庭里程總覽</title>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+body {
+  font-family: 'Noto Sans TC', -apple-system, sans-serif;
+  background: #f0ede6;
+  color: #1c1a16;
+  min-height: 100vh;
+}
+
+/* ── Header ── */
+.header {
+  background: #1c1a16;
+  color: #f0ede6;
+  padding: 2rem 2rem 1.5rem;
+}
+.header-top { display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; gap: 1rem; }
+.brand { font-size: 11px; letter-spacing: 0.15em; color: #888; text-transform: uppercase; margin-bottom: 6px; }
+.header h1 { font-size: 26px; font-weight: 700; letter-spacing: -0.02em; }
+.header-stats { display: flex; gap: 2rem; margin-top: 1.25rem; padding-top: 1.25rem; border-top: 0.5px solid #333; }
+.hstat { }
+.hstat-val { font-size: 22px; font-weight: 700; letter-spacing: -0.02em; }
+.hstat-label { font-size: 11px; color: #888; margin-top: 2px; }
+
+/* ── Controls ── */
+.controls { padding: 1rem 2rem; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 0.75rem; }
+.filter-tabs { display: flex; gap: 6px; flex-wrap: wrap; }
+.tab { font-size: 12px; padding: 5px 12px; border-radius: 99px; border: 0.5px solid #c8c4bb; background: transparent; cursor: pointer; color: #666; font-family: inherit; transition: all 0.15s; }
+.tab.active { background: #1c1a16; color: #f0ede6; border-color: #1c1a16; }
+.tab:hover:not(.active) { background: #e8e4db; }
+.add-member-btn { font-size: 12px; padding: 6px 14px; border-radius: 8px; border: 0.5px solid #c8c4bb; background: #fff; cursor: pointer; color: #1c1a16; font-family: inherit; display: flex; align-items: center; gap: 5px; transition: background 0.15s; font-weight: 500; }
+.add-member-btn:hover { background: #f0ede6; }
+
+/* ── Member section ── */
+.members { padding: 0 2rem 2rem; display: flex; flex-direction: column; gap: 1.5rem; }
+
+.member-block { background: #fff; border-radius: 16px; overflow: hidden; border: 0.5px solid #ddd9d0; }
+.member-header { display: flex; align-items: center; justify-content: space-between; padding: 1rem 1.25rem; border-bottom: 0.5px solid #ece9e2; }
+.member-left { display: flex; align-items: center; gap: 12px; }
+.avatar { width: 40px; height: 40px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 15px; font-weight: 700; flex-shrink: 0; }
+.member-name { font-size: 15px; font-weight: 700; }
+.member-role { font-size: 11px; color: #999; margin-top: 1px; }
+.member-total { text-align: right; }
+.member-total-num { font-size: 18px; font-weight: 700; letter-spacing: -0.02em; }
+.member-total-label { font-size: 10px; color: #999; margin-top: 1px; }
+.member-actions { display: flex; gap: 4px; margin-left: 12px; }
+.icon-btn { width: 28px; height: 28px; border-radius: 6px; border: 0.5px solid #e0dcd4; background: transparent; cursor: pointer; display: flex; align-items: center; justify-content: center; font-size: 13px; transition: background 0.15s; }
+.icon-btn:hover { background: #f0ede6; }
+
+/* Airlines table inside member */
+.airlines-table { width: 100%; border-collapse: collapse; }
+.airlines-table th { font-size: 10px; color: #999; text-align: left; padding: 8px 1.25rem; font-weight: 500; letter-spacing: 0.05em; border-bottom: 0.5px solid #ece9e2; }
+.airlines-table th:last-child { text-align: right; }
+.airlines-table td { padding: 10px 1.25rem; font-size: 13px; border-bottom: 0.5px solid #f5f3ee; vertical-align: middle; }
+.airlines-table tr:last-child td { border-bottom: none; }
+.airline-dot { display: inline-flex; align-items: center; gap: 8px; }
+.dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
+.airline-name-cell { font-weight: 500; }
+.program-name { font-size: 11px; color: #aaa; margin-top: 1px; }
+.miles-cell { text-align: right; font-weight: 700; font-variant-numeric: tabular-nums; }
+.expiry-cell { text-align: center; }
+.expiry-pill { font-size: 10px; padding: 2px 8px; border-radius: 99px; white-space: nowrap; }
+.ok { background: #eaf3de; color: #3b6d11; }
+.warn { background: #faeeda; color: #854f0b; }
+.danger { background: #fcebeb; color: #a32d2d; }
+.bar-cell { width: 80px; }
+.mini-bar { height: 3px; background: #ece9e2; border-radius: 2px; overflow: hidden; }
+.mini-bar-fill { height: 100%; border-radius: 2px; }
+.note-cell { font-size: 11px; color: #bbb; max-width: 120px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+.add-airline-row td { padding: 10px 1.25rem; }
+.add-airline-btn { font-size: 12px; color: #aaa; background: none; border: none; cursor: pointer; font-family: inherit; display: flex; align-items: center; gap: 4px; }
+.add-airline-btn:hover { color: #555; }
+
+.no-airlines { padding: 1.5rem 1.25rem; font-size: 13px; color: #bbb; text-align: center; }
+
+/* ── Modals ── */
+.overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.45); display: none; align-items: center; justify-content: center; z-index: 200; padding: 1rem; }
+.overlay.open { display: flex; }
+.modal { background: #fff; border-radius: 16px; padding: 1.5rem; width: 380px; max-width: 100%; box-shadow: 0 20px 60px rgba(0,0,0,0.15); }
+.modal h2 { font-size: 16px; font-weight: 700; margin-bottom: 1.25rem; }
+.fg { margin-bottom: 12px; }
+.fg label { font-size: 11px; color: #888; display: block; margin-bottom: 4px; font-weight: 500; letter-spacing: 0.03em; }
+.fg input, .fg select {
+  width: 100%; font-size: 13px; padding: 8px 10px;
+  border: 0.5px solid #d0ccc4; border-radius: 8px;
+  background: #fff; color: #1c1a16;
+  font-family: inherit; outline: none;
+}
+.fg input:focus, .fg select:focus { border-color: #1c1a16; box-shadow: 0 0 0 3px rgba(0,0,0,0.07); }
+.fg-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.modal-actions { display: flex; gap: 8px; justify-content: flex-end; margin-top: 1.25rem; }
+.btn-cancel { background: transparent; border: 0.5px solid #d0ccc4; border-radius: 8px; padding: 7px 16px; font-size: 13px; cursor: pointer; color: #888; font-family: inherit; }
+.btn-cancel:hover { background: #f5f3ee; }
+.btn-primary { background: #1c1a16; border: none; border-radius: 8px; padding: 7px 18px; font-size: 13px; cursor: pointer; color: #fff; font-weight: 700; font-family: inherit; }
+.btn-primary:hover { background: #333; }
+.btn-danger { background: #fcebeb; border: none; border-radius: 8px; padding: 7px 14px; font-size: 13px; cursor: pointer; color: #a32d2d; font-weight: 500; font-family: inherit; margin-right: auto; }
+.btn-danger:hover { background: #f7c1c1; }
+
+.color-picker { display: flex; gap: 8px; flex-wrap: wrap; }
+.color-swatch { width: 28px; height: 28px; border-radius: 50%; cursor: pointer; border: 2px solid transparent; transition: transform 0.1s; }
+.color-swatch:hover { transform: scale(1.15); }
+.color-swatch.selected { border-color: #1c1a16; }
+
+/* ── Responsive ── */
+@media (max-width: 600px) {
+  .header, .controls, .members { padding-left: 1rem; padding-right: 1rem; }
+  .bar-cell, .note-cell { display: none; }
+  .header-stats { gap: 1.25rem; }
+}
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="header-top">
+    <div>
+      <div class="brand">Family Miles Tracker</div>
+      <h1>家庭里程總覽</h1>
+    </div>
+    <div id="warningBadge" style="display:none; background:#854f0b; color:#faeeda; font-size:11px; padding:4px 10px; border-radius:99px; align-items:center; gap:4px;">
+      ⚠ 有里程即將到期
+    </div>
+  </div>
+  <div class="header-stats">
+    <div class="hstat">
+      <div class="hstat-val" id="statTotal">0</div>
+      <div class="hstat-label">家庭總里程</div>
+    </div>
+    <div class="hstat">
+      <div class="hstat-val" id="statMembers">0</div>
+      <div class="hstat-label">家庭成員</div>
+    </div>
+    <div class="hstat">
+      <div class="hstat-val" id="statAirlines">0</div>
+      <div class="hstat-label">里程計畫數</div>
+    </div>
+  </div>
+</div>
+
+<div class="controls">
+  <div class="filter-tabs" id="filterTabs">
+    <button class="tab active" onclick="setFilter('all', this)">全部</button>
+  </div>
+  <button class="add-member-btn" onclick="openMemberModal()">+ 新增成員</button>
+</div>
+
+<div class="members" id="membersContainer"></div>
+
+<!-- Member Modal -->
+<div class="overlay" id="memberOverlay">
+  <div class="modal">
+    <h2 id="memberModalTitle">新增家庭成員</h2>
+    <div class="fg">
+      <label>姓名</label>
+      <input type="text" id="memberName" placeholder="例：爸爸、媽媽、小明">
+    </div>
+    <div class="fg">
+      <label>稱謂 / 備註</label>
+      <input type="text" id="memberRole" placeholder="例：爸爸、長子、配偶">
+    </div>
+    <div class="fg">
+      <label>頭像顏色</label>
+      <div class="color-picker" id="colorPicker"></div>
+    </div>
+    <input type="hidden" id="memberEditId" value="">
+    <div class="modal-actions">
+      <button class="btn-danger" id="memberDeleteBtn" onclick="deleteMember()" style="display:none">刪除成員</button>
+      <button class="btn-cancel" onclick="closeMemberModal()">取消</button>
+      <button class="btn-primary" onclick="saveMember()">儲存</button>
+    </div>
+  </div>
+</div>
+
+<!-- Airline Modal -->
+<div class="overlay" id="airlineOverlay">
+  <div class="modal">
+    <h2 id="airlineModalTitle">新增里程</h2>
+    <div class="fg">
+      <label>航空公司</label>
+      <select id="airlineCode" onchange="onAirlineCodeChange()">
+        <option value="">選擇航空公司...</option>
+        <option value="CI">中華航空 China Airlines</option>
+        <option value="BR">長榮航空 EVA Air</option>
+        <option value="JX">星宇航空 STARLUX</option>
+        <option value="CX">國泰航空 Cathay Pacific</option>
+        <option value="JL">日本航空 JAL</option>
+        <option value="NH">全日空 ANA</option>
+        <option value="SQ">新加坡航空 Singapore Airlines</option>
+        <option value="TG">泰國航空 Thai Airways</option>
+        <option value="KE">大韓航空 Korean Air</option>
+        <option value="OZ">韓亞航空 Asiana</option>
+        <option value="MH">馬來西亞航空 Malaysia Airlines</option>
+        <option value="TR">酷航 Scoot</option>
+        <option value="custom">其他...</option>
+      </select>
+    </div>
+    <div class="fg" id="customAirlineNameGroup" style="display:none">
+      <label>航空公司名稱</label>
+      <input type="text" id="customAirlineName" placeholder="例：United Airlines">
+    </div>
+    <div class="fg" id="customProgramGroup" style="display:none">
+      <label>里程計畫名稱</label>
+      <input type="text" id="customProgramName" placeholder="例：MileagePlus">
+    </div>
+    <div class="fg-row">
+      <div class="fg">
+        <label>里程數</label>
+        <input type="number" id="airlineMiles" placeholder="例：25000" min="0">
+      </div>
+      <div class="fg">
+        <label>到期日</label>
+        <input type="date" id="airlineExpiry">
+      </div>
+    </div>
+    <div class="fg">
+      <label>備註（選填）</label>
+      <input type="text" id="airlineNote" placeholder="例：預計用於日本行">
+    </div>
+    <input type="hidden" id="airlineMemberId" value="">
+    <input type="hidden" id="airlineEditIndex" value="-1">
+    <div class="modal-actions">
+      <button class="btn-danger" id="airlineDeleteBtn" onclick="deleteAirline()" style="display:none">刪除</button>
+      <button class="btn-cancel" onclick="closeAirlineModal()">取消</button>
+      <button class="btn-primary" onclick="saveAirline()">儲存</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const AIRLINES_META = {
+  CI: { name: '中華航空', program: 'Dynasty Flyer', color: '#4a90d9' },
+  BR: { name: '長榮航空', program: 'Infinity MileageLands', color: '#5a9e3a' },
+  JX: { name: '星宇航空', program: 'Starfly', color: '#7c6fd4' },
+  CX: { name: '國泰航空', program: 'Asia Miles', color: '#d4763a' },
+  JL: { name: '日本航空', program: 'JAL Mileage Bank', color: '#c94040' },
+  NH: { name: '全日空', program: 'ANA Mileage Club', color: '#3a7abf' },
+  SQ: { name: '新加坡航空', program: 'KrisFlyer', color: '#c4922a' },
+  TG: { name: '泰國航空', program: 'Royal Orchid Plus', color: '#3a9e8a' },
+  KE: { name: '大韓航空', program: 'SKYPASS', color: '#2060a0' },
+  OZ: { name: '韓亞航空', program: 'Asiana Club', color: '#c45080' },
+  MH: { name: '馬來西亞航空', program: 'Enrich', color: '#c0392b' },
+  TR: { name: '酷航', program: 'Scoot Blink', color: '#e0a020' },
+};
+
+const AVATAR_COLORS = [
+  { bg: '#B5D4F4', text: '#0C447C' },
+  { bg: '#C0DD97', text: '#3B6D11' },
+  { bg: '#CECBF6', text: '#3C3489' },
+  { bg: '#F5C4B3', text: '#993C1D' },
+  { bg: '#F7C1C1', text: '#A32D2D' },
+  { bg: '#9FE1CB', text: '#0F6E56' },
+  { bg: '#FAC775', text: '#854F0B' },
+  { bg: '#F4C0D1', text: '#993556' },
+  { bg: '#D3D1C7', text: '#444441' },
+];
+
+let selectedColorIndex = 0;
+let filterMemberId = 'all';
+
+function loadData() {
+  return JSON.parse(localStorage.getItem('family_miles_v2') || 'null') || { members: [] };
+}
+function saveData(data) {
+  localStorage.setItem('family_miles_v2', JSON.stringify(data));
+}
+function uid() { return Date.now().toString(36) + Math.random().toString(36).slice(2); }
+
+function formatMiles(n) { return (parseInt(n) || 0).toLocaleString('zh-TW'); }
+
+function expiryInfo(dateStr) {
+  if (!dateStr) return { label: '無到期', cls: 'ok' };
+  const diff = Math.ceil((new Date(dateStr) - new Date()) / 86400000);
+  if (diff < 0) return { label: '已過期', cls: 'danger' };
+  if (diff <= 90) return { label: diff + '天後到期', cls: 'danger' };
+  if (diff <= 180) return { label: diff + '天後到期', cls: 'warn' };
+  const d = new Date(dateStr);
+  return { label: d.toLocaleDateString('zh-TW', { year: 'numeric', month: 'short' }), cls: 'ok' };
+}
+
+function getInitials(name) {
+  if (!name) return '?';
+  const w = name.trim().split(/\s+/);
+  if (w.length >= 2) return (w[0][0] + w[w.length-1][0]).toUpperCase();
+  return name.slice(0,2);
+}
+
+function memberTotal(member) {
+  return (member.airlines || []).reduce((s, a) => s + (parseInt(a.miles) || 0), 0);
+}
+
+// ── Render ──
+function render() {
+  const data = loadData();
+  const members = data.members;
+
+  // Header stats
+  const totalMiles = members.reduce((s, m) => s + memberTotal(m), 0);
+  const totalPlans = members.reduce((s, m) => s + (m.airlines || []).length, 0);
+  document.getElementById('statTotal').textContent = formatMiles(totalMiles);
+  document.getElementById('statMembers').textContent = members.length;
+  document.getElementById('statAirlines').textContent = totalPlans;
+
+  // Warning badge
+  const hasExpiring = members.some(m => (m.airlines || []).some(a => {
+    if (!a.expiry) return false;
+    const diff = Math.ceil((new Date(a.expiry) - new Date()) / 86400000);
+    return diff >= 0 && diff <= 90;
+  }));
+  const wb = document.getElementById('warningBadge');
+  wb.style.display = hasExpiring ? 'flex' : 'none';
+
+  // Filter tabs
+  const tabs = document.getElementById('filterTabs');
+  tabs.innerHTML = `<button class="tab ${filterMemberId==='all'?'active':''}" onclick="setFilter('all',this)">全部</button>`;
+  members.forEach(m => {
+    const active = filterMemberId === m.id ? 'active' : '';
+    tabs.innerHTML += `<button class="tab ${active}" onclick="setFilter('${m.id}',this)">${m.name}</button>`;
+  });
+
+  // Members
+  const container = document.getElementById('membersContainer');
+  const visible = filterMemberId === 'all' ? members : members.filter(m => m.id === filterMemberId);
+
+  if (members.length === 0) {
+    container.innerHTML = `<div style="text-align:center;padding:3rem;color:#bbb;font-size:14px;">還沒有家庭成員<br>點擊右上角「新增成員」開始吧</div>`;
+    return;
+  }
+
+  container.innerHTML = visible.map(m => {
+    const color = AVATAR_COLORS[m.colorIndex || 0];
+    const airlines = m.airlines || [];
+    const total = memberTotal(m);
+    const maxMiles = Math.max(...airlines.map(a => parseInt(a.miles)||0), 1);
+
+    const airlinesRows = airlines.length === 0
+      ? `<tr><td colspan="6" class="no-airlines">尚未新增里程，點擊下方按鈕新增</td></tr>`
+      : airlines.map((a, i) => {
+          const meta = AIRLINES_META[a.code] || { name: a.name || '自訂', program: a.program || '', color: '#888' };
+          const exp = expiryInfo(a.expiry);
+          const pct = Math.round(((parseInt(a.miles)||0) / maxMiles) * 100);
+          return `
+            <tr onclick="openAirlineEdit('${m.id}', ${i})" style="cursor:pointer">
+              <td>
+                <div class="airline-dot">
+                  <span class="dot" style="background:${meta.color}"></span>
+                  <div>
+                    <div class="airline-name-cell">${meta.name}</div>
+                    <div class="program-name">${meta.program}</div>
+                  </div>
+                </div>
+              </td>
+              <td class="miles-cell">${formatMiles(a.miles)}</td>
+              <td class="expiry-cell"><span class="expiry-pill ${exp.cls}">${exp.label}</span></td>
+              <td class="bar-cell"><div class="mini-bar"><div class="mini-bar-fill" style="width:${pct}%;background:${meta.color}"></div></div></td>
+              <td class="note-cell">${a.note || ''}</td>
+            </tr>
+          `;
+        }).join('');
+
+    return `
+      <div class="member-block">
+        <div class="member-header">
+          <div class="member-left">
+            <div class="avatar" style="background:${color.bg};color:${color.text}">${getInitials(m.name)}</div>
+            <div>
+              <div class="member-name">${m.name}</div>
+              <div class="member-role">${m.role || ''}</div>
+            </div>
+          </div>
+          <div style="display:flex;align-items:center;gap:8px">
+            <div class="member-total">
+              <div class="member-total-num">${formatMiles(total)}</div>
+              <div class="member-total-label">里程合計</div>
+            </div>
+            <div class="member-actions">
+              <button class="icon-btn" title="編輯成員" onclick="openMemberEdit('${m.id}')">✎</button>
+            </div>
+          </div>
+        </div>
+        <table class="airlines-table">
+          <thead>
+            <tr>
+              <th>航空公司</th>
+              <th style="text-align:right">里程數</th>
+              <th style="text-align:center">到期</th>
+              <th class="bar-cell"></th>
+              <th class="note-cell">備註</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${airlinesRows}
+            <tr class="add-airline-row">
+              <td colspan="5">
+                <button class="add-airline-btn" onclick="openAirlineModal('${m.id}')">+ 新增航空里程</button>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    `;
+  }).join('');
+}
+
+function setFilter(id, btn) {
+  filterMemberId = id;
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  btn.classList.add('active');
+  render();
+}
+
+// ── Member Modal ──
+function buildColorPicker(selectedIdx) {
+  const cp = document.getElementById('colorPicker');
+  cp.innerHTML = AVATAR_COLORS.map((c, i) =>
+    `<div class="color-swatch ${i===selectedIdx?'selected':''}" style="background:${c.bg}" onclick="selectColor(${i})"></div>`
+  ).join('');
+}
+
+function selectColor(i) {
+  selectedColorIndex = i;
+  buildColorPicker(i);
+}
+
+function openMemberModal() {
+  selectedColorIndex = 0;
+  document.getElementById('memberName').value = '';
+  document.getElementById('memberRole').value = '';
+  document.getElementById('memberEditId').value = '';
+  document.getElementById('memberModalTitle').textContent = '新增家庭成員';
+  document.getElementById('memberDeleteBtn').style.display = 'none';
+  buildColorPicker(0);
+  document.getElementById('memberOverlay').classList.add('open');
+}
+
+function openMemberEdit(id) {
+  const data = loadData();
+  const m = data.members.find(x => x.id === id);
+  if (!m) return;
+  selectedColorIndex = m.colorIndex || 0;
+  document.getElementById('memberName').value = m.name || '';
+  document.getElementById('memberRole').value = m.role || '';
+  document.getElementById('memberEditId').value = id;
+  document.getElementById('memberModalTitle').textContent = '編輯成員';
+  document.getElementById('memberDeleteBtn').style.display = 'block';
+  buildColorPicker(selectedColorIndex);
+  document.getElementById('memberOverlay').classList.add('open');
+}
+
+function closeMemberModal() { document.getElementById('memberOverlay').classList.remove('open'); }
+
+function saveMember() {
+  const name = document.getElementById('memberName').value.trim();
+  if (!name) { alert('請輸入姓名'); return; }
+  const data = loadData();
+  const editId = document.getElementById('memberEditId').value;
+  if (editId) {
+    const m = data.members.find(x => x.id === editId);
+    if (m) { m.name = name; m.role = document.getElementById('memberRole').value.trim(); m.colorIndex = selectedColorIndex; }
+  } else {
+    data.members.push({ id: uid(), name, role: document.getElementById('memberRole').value.trim(), colorIndex: selectedColorIndex, airlines: [] });
+  }
+  saveData(data); closeMemberModal(); render();
+}
+
+function deleteMember() {
+  const id = document.getElementById('memberEditId').value;
+  if (!id) return;
+  if (!confirm('確定要刪除這位成員及其所有里程資料嗎？')) return;
+  const data = loadData();
+  data.members = data.members.filter(m => m.id !== id);
+  saveData(data);
+  if (filterMemberId === id) filterMemberId = 'all';
+  closeMemberModal(); render();
+}
+
+// ── Airline Modal ──
+function onAirlineCodeChange() {
+  const v = document.getElementById('airlineCode').value;
+  const isCustom = v === 'custom';
+  document.getElementById('customAirlineNameGroup').style.display = isCustom ? 'block' : 'none';
+  document.getElementById('customProgramGroup').style.display = isCustom ? 'block' : 'none';
+}
+
+function openAirlineModal(memberId) {
+  document.getElementById('airlineMemberId').value = memberId;
+  document.getElementById('airlineEditIndex').value = -1;
+  document.getElementById('airlineCode').value = '';
+  document.getElementById('airlineMiles').value = '';
+  document.getElementById('airlineExpiry').value = '';
+  document.getElementById('airlineNote').value = '';
+  document.getElementById('customAirlineName').value = '';
+  document.getElementById('customProgramName').value = '';
+  document.getElementById('customAirlineNameGroup').style.display = 'none';
+  document.getElementById('customProgramGroup').style.display = 'none';
+  document.getElementById('airlineModalTitle').textContent = '新增里程';
+  document.getElementById('airlineDeleteBtn').style.display = 'none';
+  document.getElementById('airlineOverlay').classList.add('open');
+}
+
+function openAirlineEdit(memberId, index) {
+  const data = loadData();
+  const m = data.members.find(x => x.id === memberId);
+  if (!m) return;
+  const a = m.airlines[index];
+  document.getElementById('airlineMemberId').value = memberId;
+  document.getElementById('airlineEditIndex').value = index;
+  document.getElementById('airlineCode').value = a.code || 'custom';
+  onAirlineCodeChange();
+  if (!AIRLINES_META[a.code]) {
+    document.getElementById('customAirlineName').value = a.name || '';
+    document.getElementById('customProgramName').value = a.program || '';
+  }
+  document.getElementById('airlineMiles').value = a.miles || '';
+  document.getElementById('airlineExpiry').value = a.expiry || '';
+  document.getElementById('airlineNote').value = a.note || '';
+  document.getElementById('airlineModalTitle').textContent = '編輯里程';
+  document.getElementById('airlineDeleteBtn').style.display = 'block';
+  document.getElementById('airlineOverlay').classList.add('open');
+}
+
+function closeAirlineModal() { document.getElementById('airlineOverlay').classList.remove('open'); }
+
+function saveAirline() {
+  const code = document.getElementById('airlineCode').value;
+  if (!code) { alert('請選擇航空公司'); return; }
+  const miles = parseInt(document.getElementById('airlineMiles').value);
+  if (isNaN(miles) || miles < 0) { alert('請輸入有效里程數'); return; }
+  const meta = AIRLINES_META[code];
+  const entry = {
+    code,
+    name: code === 'custom' ? document.getElementById('customAirlineName').value : (meta ? meta.name : ''),
+    program: code === 'custom' ? document.getElementById('customProgramName').value : (meta ? meta.program : ''),
+    miles,
+    expiry: document.getElementById('airlineExpiry').value,
+    note: document.getElementById('airlineNote').value,
+  };
+  const data = loadData();
+  const m = data.members.find(x => x.id === document.getElementById('airlineMemberId').value);
+  if (!m) return;
+  const idx = parseInt(document.getElementById('airlineEditIndex').value);
+  if (idx >= 0) { m.airlines[idx] = entry; } else { m.airlines.push(entry); }
+  saveData(data); closeAirlineModal(); render();
+}
+
+function deleteAirline() {
+  if (!confirm('確定要刪除這筆里程資料嗎？')) return;
+  const data = loadData();
+  const m = data.members.find(x => x.id === document.getElementById('airlineMemberId').value);
+  if (!m) return;
+  const idx = parseInt(document.getElementById('airlineEditIndex').value);
+  m.airlines.splice(idx, 1);
+  saveData(data); closeAirlineModal(); render();
+}
+
+// Close on overlay click
+document.getElementById('memberOverlay').addEventListener('click', e => { if (e.target === e.currentTarget) closeMemberModal(); });
+document.getElementById('airlineOverlay').addEventListener('click', e => { if (e.target === e.currentTarget) closeAirlineModal(); });
+
+render();
+</script>
+</body>
+</html>
